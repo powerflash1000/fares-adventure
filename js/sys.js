@@ -1,5 +1,6 @@
 // الأنظمة: الحفظ، الأصوات، الراوي، وأدوات الواجهة (أزرار، فقاعات كلام، احتفال)
 import { voiceFile } from './voice.js';
+import { voiceFileAr } from './voice_ar.js';
 export const FONT = 'Cairo, Tahoma, sans-serif';
 
 // ===== الحفظ (على الجهاز) =====
@@ -49,10 +50,10 @@ addEventListener('pointerdown', () => { if (unlocked) return; unlocked = true; a
 function playClip(src) {
   return new Promise(res => {
     stopCur?.();
-    let done = false; const fin = () => { if (done) return; done = true; stopCur = null; clearTimeout(to); res(); };
+    let done = false; const fin = (ok = true) => { if (done) return; done = true; stopCur = null; clearTimeout(to); res(ok); };
     stopCur = () => { try { au.pause(); } catch { /* */ } fin(); };
     const to = setTimeout(fin, 15000);
-    au.onended = fin; au.onerror = () => { fin(); };
+    au.onended = () => fin(); au.onerror = () => fin(false); // false = ملف مش موجود → نرجع للصوت الآلي
     au.muted = false; au.src = src; au.currentTime = 0;
     au.play().catch(() => fin());
   });
@@ -70,8 +71,8 @@ function tts(text, rate, pitch) {
 }
 export function speak(text, { rate = 0.95, pitch = 1.15 } = {}) {
   if (!Save.d.voice) return new Promise(res => setTimeout(res, Math.min(4000, 600 + text.length * 55)));
-  const clip = !isAr() && voiceFile(text);
-  if (clip) { try { speechSynthesis.cancel(); } catch { /* */ } return playClip(clip); }
+  const clip = isAr() ? voiceFileAr(text) : voiceFile(text);
+  if (clip) { try { speechSynthesis.cancel(); } catch { /* */ } return playClip(clip).then(ok => (ok || !('speechSynthesis' in window) ? undefined : tts(text, rate, pitch))); }
   if (!('speechSynthesis' in window)) return new Promise(res => setTimeout(res, Math.min(4000, 600 + text.length * 55)));
   return tts(text, rate, pitch);
 }
