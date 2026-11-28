@@ -1,14 +1,557 @@
-// يشتغل من غير نت: بيحفظ ملفات اللعبة أول مرة. غيّر VERSION مع كل تحديث.
-const VERSION = 'fares-v12';
-const FILES = ['./', 'index.html', 'manifest.webmanifest', 'vendor/phaser.min.js', 'js/main.js?v=12', 'js/art.js', 'js/sys.js', 'js/scenes.js', 'js/voice.js', 'js/voice_ar.js', 'js/islands.js', 'js/coloring.js', 'js/sharks.js',
-  'assets/icon-192.png', 'assets/icon-512.png',
-  ...['400', '700', '800'].flatMap(w => [`assets/fonts/cairo-arabic-${w}-normal.woff2`, `assets/fonts/cairo-latin-${w}-normal.woff2`])];
-self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
-// الشبكة الأول (عشان التحديثات توصل)، ولو مفيش نت من المحفوظ
+// يشتغل من غير نت: أول مرة بيحفظ كود اللعبة + كل الصور والأصوات.
+// غيّر VERSION مع كل تحديث. بعد ما تضيف/تغيّر صورة أو صوت شغّل: python3 tools/precache.py
+const VERSION = 'fares-v13';
+const CORE = 'fares-core-' + VERSION;   // الكود: كاش جديد مع كل إصدار والقديم بيتمسح
+const MEDIA = 'fares-media';            // الصور والأصوات: بتفضل، وبيتنزّل بس اللي اتغيّر (hash)
+const CODE = ['./', 'index.html', 'manifest.webmanifest', 'js/main.js?v=13', 'js/art.js', 'js/sys.js', 'js/scenes.js', 'js/voice.js', 'js/voice_ar.js', 'js/islands.js', 'js/coloring.js', 'js/sharks.js'];
+
+// @assets-start
+const ASSETS = [
+["assets/icon-192.png", "cdcf019f"],
+["assets/icon-512.png", "2ed48533"],
+["assets/art/bg/alex1.jpg", "13c6dbdd"],
+["assets/art/bg/alex2.jpg", "06a2ab16"],
+["assets/art/bg/cave.jpg", "89beff64"],
+["assets/art/bg/plant.jpg", "7001d894"],
+["assets/art/bg/qaitbay.jpg", "92150439"],
+["assets/art/bg/safari.jpg", "a7390aca"],
+["assets/art/bg/space.jpg", "51b2d204"],
+["assets/art/bg/water.jpg", "cbc52a2e"],
+["assets/art/chars/dad.png", "b289537f"],
+["assets/art/chars/dad_walk.png", "2873b147"],
+["assets/art/chars/fares.png", "992babba"],
+["assets/art/chars/fares_cheer.png", "992babba"],
+["assets/art/chars/fares_jump.png", "992babba"],
+["assets/art/chars/fares_point.png", "992babba"],
+["assets/art/chars/fares_run.png", "992babba"],
+["assets/art/chars/farha.png", "cbd5d438"],
+["assets/art/chars/farha_cheer.png", "efb4e8c5"],
+["assets/art/chars/farha_walk.png", "97db47e2"],
+["assets/art/chars/farid.png", "63e39fe2"],
+["assets/art/chars/farid_cheer.png", "023f7139"],
+["assets/art/chars/farid_walk.png", "4107c3b8"],
+["assets/art/chars/mom.png", "0741fe57"],
+["assets/art/chars/mom_walk.png", "a56a5ae2"],
+["assets/color/shark01.png", "5fe83969"],
+["assets/color/shark02.png", "a9c1b7d0"],
+["assets/color/shark03.png", "9b0fec8f"],
+["assets/color/shark04.png", "af6b2d97"],
+["assets/color/shark05.png", "a941635f"],
+["assets/color/shark06.png", "e7ed6604"],
+["assets/color/shark07.png", "c16ee357"],
+["assets/color/shark08.png", "882e9e44"],
+["assets/color/shark09.png", "621b6147"],
+["assets/color/shark10.png", "3cc7feae"],
+["assets/color/shark11.png", "9f4d4210"],
+["assets/color/shark12.png", "8a60a492"],
+["assets/color/shark13.png", "74c486ba"],
+["assets/color/shark14.png", "afd66416"],
+["assets/color/shark15.png", "ff16f69d"],
+["assets/color/shark16.png", "ac57fe22"],
+["assets/color/shark17.png", "b885da96"],
+["assets/color/shark18.png", "97d2317e"],
+["assets/color/shark19.png", "72711ecd"],
+["assets/color/shark20.png", "2dfa86fa"],
+["assets/color/shark21.png", "2cac4f5b"],
+["assets/color/shark22.png", "f8c611b2"],
+["assets/color/shark23.png", "355e251d"],
+["assets/color/shark24.png", "23c1cc8c"],
+["assets/color/shark25.png", "91715c0a"],
+["assets/color/shark26.png", "39b88983"],
+["assets/color/shark27.png", "d7b7bfb2"],
+["assets/color/shark28.png", "ca2c820a"],
+["assets/color/shark29.png", "16184564"],
+["assets/color/shark30.png", "d4787e97"],
+["assets/color/shark31.png", "a04a9b13"],
+["assets/color/shark32.png", "ee865008"],
+["assets/color/shark33.png", "0499ee8a"],
+["assets/color/shark34.png", "4b98658d"],
+["assets/color/shark35.png", "177a3d44"],
+["assets/color/shark36.png", "764b7b46"],
+["assets/color/shark37.png", "dc5202ac"],
+["assets/color/shark38.png", "99cf7630"],
+["assets/color/shark39.png", "270acf57"],
+["assets/color/shark40.png", "5ee5158a"],
+["assets/color/shark41.png", "f3f9bdff"],
+["assets/color/shark42.png", "d345e7a6"],
+["assets/color/shark43.png", "60fe1681"],
+["assets/color/shark44.png", "b3996095"],
+["assets/color/shark45.png", "f0cbd904"],
+["assets/color/shark46.png", "47dc1813"],
+["assets/color/shark47.png", "dcebdfd0"],
+["assets/color/shark48.png", "72e7d58c"],
+["assets/color/shark49.png", "d35b0b48"],
+["assets/color/shark50.png", "84176652"],
+["assets/color/t/shark01.jpg", "a6e492bd"],
+["assets/color/t/shark02.jpg", "0fc22eef"],
+["assets/color/t/shark03.jpg", "350ff72b"],
+["assets/color/t/shark04.jpg", "d01cdac5"],
+["assets/color/t/shark05.jpg", "e0c189ab"],
+["assets/color/t/shark06.jpg", "05dbedd4"],
+["assets/color/t/shark07.jpg", "97b47ec1"],
+["assets/color/t/shark08.jpg", "4987ced0"],
+["assets/color/t/shark09.jpg", "362db2a6"],
+["assets/color/t/shark10.jpg", "2a295af3"],
+["assets/color/t/shark11.jpg", "e97a81ef"],
+["assets/color/t/shark12.jpg", "d8600f82"],
+["assets/color/t/shark13.jpg", "d5be99be"],
+["assets/color/t/shark14.jpg", "513e79e7"],
+["assets/color/t/shark15.jpg", "9e45b648"],
+["assets/color/t/shark16.jpg", "b73aa545"],
+["assets/color/t/shark17.jpg", "0d70a021"],
+["assets/color/t/shark18.jpg", "fa272957"],
+["assets/color/t/shark19.jpg", "8ef2cc60"],
+["assets/color/t/shark20.jpg", "8aeedd47"],
+["assets/color/t/shark21.jpg", "d1c17692"],
+["assets/color/t/shark22.jpg", "195d24f9"],
+["assets/color/t/shark23.jpg", "a73d9ecd"],
+["assets/color/t/shark24.jpg", "37e29842"],
+["assets/color/t/shark25.jpg", "739267f9"],
+["assets/color/t/shark26.jpg", "938ea5f2"],
+["assets/color/t/shark27.jpg", "6ac3477b"],
+["assets/color/t/shark28.jpg", "c1040ff6"],
+["assets/color/t/shark29.jpg", "642d7bdd"],
+["assets/color/t/shark30.jpg", "8081b3db"],
+["assets/color/t/shark31.jpg", "dc40b4f8"],
+["assets/color/t/shark32.jpg", "8422aa9c"],
+["assets/color/t/shark33.jpg", "21230f3d"],
+["assets/color/t/shark34.jpg", "9cb11f76"],
+["assets/color/t/shark35.jpg", "93324b2d"],
+["assets/color/t/shark36.jpg", "5f939a91"],
+["assets/color/t/shark37.jpg", "da05f92e"],
+["assets/color/t/shark38.jpg", "dab064fb"],
+["assets/color/t/shark39.jpg", "e6c1a81a"],
+["assets/color/t/shark40.jpg", "90315a74"],
+["assets/color/t/shark41.jpg", "daf2be2f"],
+["assets/color/t/shark42.jpg", "2e7a8d27"],
+["assets/color/t/shark43.jpg", "5bad3365"],
+["assets/color/t/shark44.jpg", "7fa601d9"],
+["assets/color/t/shark45.jpg", "063abf01"],
+["assets/color/t/shark46.jpg", "9ae95a2e"],
+["assets/color/t/shark47.jpg", "aabc995d"],
+["assets/color/t/shark48.jpg", "535ca2b4"],
+["assets/color/t/shark49.jpg", "99c740cb"],
+["assets/color/t/shark50.jpg", "1d1c4c8a"],
+["assets/fonts/cairo-arabic-400-normal.woff2", "d43d64e0"],
+["assets/fonts/cairo-arabic-700-normal.woff2", "85ba75c7"],
+["assets/fonts/cairo-arabic-800-normal.woff2", "5444851b"],
+["assets/fonts/cairo-latin-400-normal.woff2", "a3e7fcf9"],
+["assets/fonts/cairo-latin-700-normal.woff2", "44b2f1dc"],
+["assets/fonts/cairo-latin-800-normal.woff2", "7106cd4d"],
+["assets/voice/count1.mp3", "9a0317a8"],
+["assets/voice/count10.mp3", "42dac388"],
+["assets/voice/count2.mp3", "9373aba4"],
+["assets/voice/count3.mp3", "e1820838"],
+["assets/voice/count4.mp3", "2ed2fe6e"],
+["assets/voice/count5.mp3", "a16464a0"],
+["assets/voice/count6.mp3", "381fc261"],
+["assets/voice/count7.mp3", "e5a470fa"],
+["assets/voice/count8.mp3", "0da9bfde"],
+["assets/voice/count9.mp3", "78871746"],
+["assets/voice/dad_bigfish.mp3", "e3e410e1"],
+["assets/voice/dad_corniche.mp3", "e1415f9b"],
+["assets/voice/dad_counttogether.mp3", "29711117"],
+["assets/voice/dad_howmany.mp3", "2501d542"],
+["assets/voice/dad_library.mp3", "65f93191"],
+["assets/voice/dad_proud.mp3", "0c81f9e6"],
+["assets/voice/dad_rightcount.mp3", "0ac8ebe2"],
+["assets/voice/dad_smallfish.mp3", "16acabf5"],
+["assets/voice/dad_tryagain.mp3", "0b83a643"],
+["assets/voice/dad_welldone.mp3", "87a4b7a6"],
+["assets/voice/fares_corniche.mp3", "293e315b"],
+["assets/voice/fares_greatjob.mp3", "f5b88a20"],
+["assets/voice/fares_no_candy.mp3", "ad710e60"],
+["assets/voice/fares_no_phone.mp3", "9f39247b"],
+["assets/voice/fares_no_toy.mp3", "c16a4afa"],
+["assets/voice/fares_ready.mp3", "9128604d"],
+["assets/voice/fares_shining.mp3", "7bfa29c2"],
+["assets/voice/fares_yay.mp3", "2141c1e7"],
+["assets/voice/fares_yes_air.mp3", "0e28add7"],
+["assets/voice/fares_yes_sun.mp3", "02cfa719"],
+["assets/voice/fares_yes_water.mp3", "a4ebfad0"],
+["assets/voice/farha_beach.mp3", "8bada68d"],
+["assets/voice/farha_cleanthanks.mp3", "0892515a"],
+["assets/voice/farha_hello.mp3", "09484e3c"],
+["assets/voice/farha_nono.mp3", "c797698c"],
+["assets/voice/farha_thanks.mp3", "731fc713"],
+["assets/voice/farha_toomany2.mp3", "0ab6398e"],
+["assets/voice/farha_toomany3.mp3", "b01dfd0c"],
+["assets/voice/farha_toomany5.mp3", "3264d232"],
+["assets/voice/farha_want2.mp3", "ba07a9a5"],
+["assets/voice/farha_want3.mp3", "08269ffb"],
+["assets/voice/farha_want5.mp3", "5e831497"],
+["assets/voice/farid_astronaut.mp3", "c7faa5e7"],
+["assets/voice/farid_done.mp3", "4f7d2a5f"],
+["assets/voice/farid_gotyou.mp3", "91ffed03"],
+["assets/voice/farid_path.mp3", "c7c97821"],
+["assets/voice/mom_q_books.mp3", "64e5a6dc"],
+["assets/voice/mom_q_cookie.mp3", "15a640fe"],
+["assets/voice/mom_q_cup.mp3", "0a0e8e29"],
+["assets/voice/mom_q_dark.mp3", "1e5aaf27"],
+["assets/voice/mom_takecare.mp3", "36761a3c"],
+["assets/voice/mom_tryagain.mp3", "febbb4ce"],
+["assets/voice/mom_yes_friends.mp3", "b2b1bbd5"],
+["assets/voice/mom_yes_help.mp3", "be973784"],
+["assets/voice/mom_yes_share.mp3", "bebf5686"],
+["assets/voice/mom_yes_truth.mp3", "95438a72"],
+["assets/voice/nori_alldone.mp3", "95372139"],
+["assets/voice/nori_blastoff.mp3", "31047e3c"],
+["assets/voice/nori_braveheroes.mp3", "3960df41"],
+["assets/voice/nori_caveintro.mp3", "579018a3"],
+["assets/voice/nori_countintro.mp3", "9076a945"],
+["assets/voice/nori_daynightdone.mp3", "fe5da723"],
+["assets/voice/nori_daynightintro.mp3", "d1af8df4"],
+["assets/voice/nori_drink.mp3", "b2efe51d"],
+["assets/voice/nori_earthintro.mp3", "56ff876d"],
+["assets/voice/nori_earthyes.mp3", "ebbc8499"],
+["assets/voice/nori_floatintro.mp3", "70a4e00f"],
+["assets/voice/nori_floatlesson.mp3", "5f89e207"],
+["assets/voice/nori_flower.mp3", "e97f021d"],
+["assets/voice/nori_foundall.mp3", "fb21bdac"],
+["assets/voice/nori_fruitcolors.mp3", "e70e13cc"],
+["assets/voice/nori_go_cave.mp3", "ef70973a"],
+["assets/voice/nori_go_safari.mp3", "c8dd988f"],
+["assets/voice/nori_go_space.mp3", "e260123a"],
+["assets/voice/nori_go_water.mp3", "57bf6553"],
+["assets/voice/nori_hello.mp3", "3a7441db"],
+["assets/voice/nori_homesdone.mp3", "3b481183"],
+["assets/voice/nori_homesintro.mp3", "e5f33d34"],
+["assets/voice/nori_knowcolors.mp3", "41b0d0f2"],
+["assets/voice/nori_light1.mp3", "ec4ea610"],
+["assets/voice/nori_light1b.mp3", "b3119679"],
+["assets/voice/nori_light2.mp3", "ae352395"],
+["assets/voice/nori_light2b.mp3", "06435336"],
+["assets/voice/nori_light3.mp3", "855325c0"],
+["assets/voice/nori_light3b.mp3", "0215e04b"],
+["assets/voice/nori_light3x.mp3", "7411cbbc"],
+["assets/voice/nori_light3y.mp3", "4f9c5752"],
+["assets/voice/nori_light4.mp3", "10b09698"],
+["assets/voice/nori_light4b.mp3", "edbec127"],
+["assets/voice/nori_locked.mp3", "e0045508"],
+["assets/voice/nori_lost.mp3", "35328145"],
+["assets/voice/nori_natureclean.mp3", "2290aee9"],
+["assets/voice/nori_noneed_candy.mp3", "be31f243"],
+["assets/voice/nori_noneed_phone.mp3", "a1693978"],
+["assets/voice/nori_noneed_toy.mp3", "5da70128"],
+["assets/voice/nori_notyet.mp3", "f15f18ae"],
+["assets/voice/nori_oopscolor.mp3", "cadc043b"],
+["assets/voice/nori_oopshome.mp3", "14bbb946"],
+["assets/voice/nori_oopsshape.mp3", "418a2c42"],
+["assets/voice/nori_plantneed.mp3", "d82ee33b"],
+["assets/voice/nori_q_ball.mp3", "a1d50b27"],
+["assets/voice/nori_q_coin.mp3", "28366bec"],
+["assets/voice/nori_q_duck.mp3", "a911ae92"],
+["assets/voice/nori_q_key.mp3", "81efc7f5"],
+["assets/voice/nori_q_leaf.mp3", "cf14d26b"],
+["assets/voice/nori_q_meow.mp3", "6ff8273f"],
+["assets/voice/nori_q_moo.mp3", "de6c800d"],
+["assets/voice/nori_q_quack.mp3", "14418e0c"],
+["assets/voice/nori_q_roar.mp3", "f93af4e8"],
+["assets/voice/nori_q_stone.mp3", "883bca58"],
+["assets/voice/nori_q_woof.mp3", "e2b68907"],
+["assets/voice/nori_rest.mp3", "6146df98"],
+["assets/voice/nori_rocketintro.mp3", "8d2b3ccd"],
+["assets/voice/nori_seed.mp3", "cc884963"],
+["assets/voice/nori_shadowintro.mp3", "57e82ec5"],
+["assets/voice/nori_shadowlesson.mp3", "a343ec64"],
+["assets/voice/nori_soclose.mp3", "f6ac0c3a"],
+["assets/voice/nori_sounddone.mp3", "6a83307b"],
+["assets/voice/nori_soundintro.mp3", "88e3f050"],
+["assets/voice/nori_stoneshape.mp3", "d03b4eba"],
+["assets/voice/nori_sun.mp3", "45f0d5f3"],
+["assets/voice/nori_super.mp3", "2c4ea0c4"],
+["assets/voice/nori_tapplant.mp3", "da35b290"],
+["assets/voice/nori_tree.mp3", "34399034"],
+["assets/voice/nori_water.mp3", "f909ac75"],
+["assets/voice/nori_without_air.mp3", "7a6e16e8"],
+["assets/voice/nori_without_sun.mp3", "cb0c5ced"],
+["assets/voice/nori_without_water.mp3", "102bc229"],
+["assets/voice/w_apple.mp3", "a16464a0"],
+["assets/voice/w_astar.mp3", "a1d442d7"],
+["assets/voice/w_bat.mp3", "2ed2fe6e"],
+["assets/voice/w_bin.mp3", "fbdd5d10"],
+["assets/voice/w_bird.mp3", "2a6f8c31"],
+["assets/voice/w_butterfly.mp3", "80badcbb"],
+["assets/voice/w_cat.mp3", "a16464a0"],
+["assets/voice/w_circle.mp3", "a16464a0"],
+["assets/voice/w_cow.mp3", "3720247f"],
+["assets/voice/w_fish.mp3", "e7e293f9"],
+["assets/voice/w_floats.mp3", "e965c834"],
+["assets/voice/w_frog.mp3", "2ed2fe6e"],
+["assets/voice/w_green.mp3", "8d7ea181"],
+["assets/voice/w_hedgehog.mp3", "758dff33"],
+["assets/voice/w_key.mp3", "cb55cd1c"],
+["assets/voice/w_monkey.mp3", "a67323d4"],
+["assets/voice/w_moon.mp3", "a1391b2e"],
+["assets/voice/w_owl.mp3", "8bcd9a7c"],
+["assets/voice/w_purple.mp3", "6fcbb9d9"],
+["assets/voice/w_rainbow.mp3", "5a11c95b"],
+["assets/voice/w_red.mp3", "bea1302a"],
+["assets/voice/w_sheep.mp3", "7bbd7809"],
+["assets/voice/w_sinks.mp3", "6da54454"],
+["assets/voice/w_square.mp3", "d76f2404"],
+["assets/voice/w_star.mp3", "a16464a0"],
+["assets/voice/w_sun.mp3", "5c3f0103"],
+["assets/voice/w_teddy.mp3", "758dff33"],
+["assets/voice/w_triangle.mp3", "381fc261"],
+["assets/voice/w_whale.mp3", "7dceaff2"],
+["assets/voice/w_yellow.mp3", "e1820838"],
+["assets/voice/ar/count1.mp3", "04e9a59f"],
+["assets/voice/ar/count10.mp3", "8709920c"],
+["assets/voice/ar/count2.mp3", "bf91c7ef"],
+["assets/voice/ar/count3.mp3", "aad8416b"],
+["assets/voice/ar/count4.mp3", "4a28eecb"],
+["assets/voice/ar/count5.mp3", "dd0db9a7"],
+["assets/voice/ar/count6.mp3", "2055c920"],
+["assets/voice/ar/count7.mp3", "e4969aa6"],
+["assets/voice/ar/count8.mp3", "aa828420"],
+["assets/voice/ar/count9.mp3", "4e67feed"],
+["assets/voice/ar/dad_bigfish.mp3", "4ff807dc"],
+["assets/voice/ar/dad_corniche.mp3", "75be28ff"],
+["assets/voice/ar/dad_counttogether.mp3", "e541e30a"],
+["assets/voice/ar/dad_howmany.mp3", "7a1a86ff"],
+["assets/voice/ar/dad_library.mp3", "f40163a6"],
+["assets/voice/ar/dad_proud.mp3", "87654584"],
+["assets/voice/ar/dad_rightcount.mp3", "9e393dfd"],
+["assets/voice/ar/dad_smallfish.mp3", "1ee1c9e6"],
+["assets/voice/ar/dad_tryagain.mp3", "682c4aba"],
+["assets/voice/ar/dad_welldone.mp3", "1bc796cc"],
+["assets/voice/ar/fares_corniche.mp3", "01c25711"],
+["assets/voice/ar/fares_counted10.mp3", "9d6260e9"],
+["assets/voice/ar/fares_counted6.mp3", "2a957a23"],
+["assets/voice/ar/fares_counted8.mp3", "9392e084"],
+["assets/voice/ar/fares_greatjob.mp3", "937274c6"],
+["assets/voice/ar/fares_greatjob_2.mp3", "87a64d6e"],
+["assets/voice/ar/fares_no_candy.mp3", "42becdf4"],
+["assets/voice/ar/fares_no_phone.mp3", "beea1687"],
+["assets/voice/ar/fares_no_toy.mp3", "0d797471"],
+["assets/voice/ar/fares_ready.mp3", "4d44c0e7"],
+["assets/voice/ar/fares_shining.mp3", "0851fa16"],
+["assets/voice/ar/fares_yay.mp3", "edd3a8ea"],
+["assets/voice/ar/fares_yes_air.mp3", "720164e7"],
+["assets/voice/ar/fares_yes_sun.mp3", "0be1e609"],
+["assets/voice/ar/fares_yes_water.mp3", "5c0593e5"],
+["assets/voice/ar/farha_beach.mp3", "a52eb3c3"],
+["assets/voice/ar/farha_cleanthanks.mp3", "e3364d98"],
+["assets/voice/ar/farha_hello.mp3", "792e01a8"],
+["assets/voice/ar/farha_nono.mp3", "8b89f0b2"],
+["assets/voice/ar/farha_thanks.mp3", "2f4613e7"],
+["assets/voice/ar/farha_toomany2.mp3", "2f110269"],
+["assets/voice/ar/farha_toomany3.mp3", "0dfb121f"],
+["assets/voice/ar/farha_toomany5.mp3", "d588e62a"],
+["assets/voice/ar/farha_want2.mp3", "7e459fd1"],
+["assets/voice/ar/farha_want3.mp3", "da350e0b"],
+["assets/voice/ar/farha_want5.mp3", "db6ae258"],
+["assets/voice/ar/farid_astronaut.mp3", "9da392ec"],
+["assets/voice/ar/farid_done.mp3", "7eeba329"],
+["assets/voice/ar/farid_gotyou.mp3", "76a24600"],
+["assets/voice/ar/farid_path.mp3", "6f26a3dc"],
+["assets/voice/ar/mom_q_books.mp3", "78e70516"],
+["assets/voice/ar/mom_q_cookie.mp3", "818e9e62"],
+["assets/voice/ar/mom_q_cup.mp3", "44b7ed32"],
+["assets/voice/ar/mom_q_dark.mp3", "1dc9f72c"],
+["assets/voice/ar/mom_takecare.mp3", "a6fd9138"],
+["assets/voice/ar/mom_tryagain.mp3", "e47fc598"],
+["assets/voice/ar/mom_yes_friends.mp3", "cb5fc621"],
+["assets/voice/ar/mom_yes_help.mp3", "303ba226"],
+["assets/voice/ar/mom_yes_share.mp3", "58e6b878"],
+["assets/voice/ar/mom_yes_truth.mp3", "a6f5d325"],
+["assets/voice/ar/nori_alldone.mp3", "8ed53696"],
+["assets/voice/ar/nori_blastoff.mp3", "a6080519"],
+["assets/voice/ar/nori_braveheroes.mp3", "f8690898"],
+["assets/voice/ar/nori_caveintro.mp3", "eddb9749"],
+["assets/voice/ar/nori_countintro.mp3", "528ffc7b"],
+["assets/voice/ar/nori_daynightdone.mp3", "dbc74531"],
+["assets/voice/ar/nori_daynightintro.mp3", "211ca023"],
+["assets/voice/ar/nori_drink.mp3", "a5a4447b"],
+["assets/voice/ar/nori_earthintro.mp3", "5b22ae14"],
+["assets/voice/ar/nori_earthyes.mp3", "27d5763d"],
+["assets/voice/ar/nori_floatintro.mp3", "46f8ce8f"],
+["assets/voice/ar/nori_floatlesson.mp3", "c9b3da20"],
+["assets/voice/ar/nori_flower.mp3", "68ad111f"],
+["assets/voice/ar/nori_foundall.mp3", "e948dd6c"],
+["assets/voice/ar/nori_fruitcolors.mp3", "e84812ab"],
+["assets/voice/ar/nori_go_cave.mp3", "00585b3d"],
+["assets/voice/ar/nori_go_safari.mp3", "f7686d85"],
+["assets/voice/ar/nori_go_space.mp3", "fd9b4e0d"],
+["assets/voice/ar/nori_go_water.mp3", "be3d3f32"],
+["assets/voice/ar/nori_hello.mp3", "780d7524"],
+["assets/voice/ar/nori_homesdone.mp3", "2b8c2487"],
+["assets/voice/ar/nori_homesintro.mp3", "d3cbefb3"],
+["assets/voice/ar/nori_knowcolors.mp3", "cb469957"],
+["assets/voice/ar/nori_light1.mp3", "e26f2e9b"],
+["assets/voice/ar/nori_light1b.mp3", "deea5405"],
+["assets/voice/ar/nori_light2.mp3", "d5c4da55"],
+["assets/voice/ar/nori_light2b.mp3", "ee203e90"],
+["assets/voice/ar/nori_light3.mp3", "c5b6ba16"],
+["assets/voice/ar/nori_light3b.mp3", "15a83144"],
+["assets/voice/ar/nori_light3x.mp3", "5f660e1d"],
+["assets/voice/ar/nori_light3y.mp3", "79b45a1f"],
+["assets/voice/ar/nori_light4.mp3", "95276011"],
+["assets/voice/ar/nori_light4b.mp3", "b9fa4536"],
+["assets/voice/ar/nori_locked.mp3", "6e53d8b8"],
+["assets/voice/ar/nori_lost.mp3", "4b5d00d4"],
+["assets/voice/ar/nori_natureclean.mp3", "2bf038c7"],
+["assets/voice/ar/nori_noneed_candy.mp3", "fa0ec1bd"],
+["assets/voice/ar/nori_noneed_phone.mp3", "00b68ba4"],
+["assets/voice/ar/nori_noneed_toy.mp3", "ab3cb3fc"],
+["assets/voice/ar/nori_notyet.mp3", "43181ecc"],
+["assets/voice/ar/nori_oopscolor.mp3", "666e92e1"],
+["assets/voice/ar/nori_oopshome.mp3", "b8de9027"],
+["assets/voice/ar/nori_oopsshape.mp3", "da06ea06"],
+["assets/voice/ar/nori_plantneed.mp3", "389c9730"],
+["assets/voice/ar/nori_q_ball.mp3", "8934f1ca"],
+["assets/voice/ar/nori_q_coin.mp3", "d21e90f2"],
+["assets/voice/ar/nori_q_duck.mp3", "ba7da37a"],
+["assets/voice/ar/nori_q_key.mp3", "7ab89412"],
+["assets/voice/ar/nori_q_leaf.mp3", "c0edac25"],
+["assets/voice/ar/nori_q_meow.mp3", "e1ec1c9d"],
+["assets/voice/ar/nori_q_moo.mp3", "03264d14"],
+["assets/voice/ar/nori_q_quack.mp3", "caaf789a"],
+["assets/voice/ar/nori_q_roar.mp3", "0348b58c"],
+["assets/voice/ar/nori_q_stone.mp3", "7bfaaa8a"],
+["assets/voice/ar/nori_q_woof.mp3", "cad64f1b"],
+["assets/voice/ar/nori_rest.mp3", "6867b35f"],
+["assets/voice/ar/nori_rocketintro.mp3", "b31c57a2"],
+["assets/voice/ar/nori_seed.mp3", "170bc863"],
+["assets/voice/ar/nori_shadowintro.mp3", "6e2a6b44"],
+["assets/voice/ar/nori_shadowlesson.mp3", "af69bcbf"],
+["assets/voice/ar/nori_soclose.mp3", "2cc14acf"],
+["assets/voice/ar/nori_sounddone.mp3", "123d36d6"],
+["assets/voice/ar/nori_soundintro.mp3", "4f17c8a3"],
+["assets/voice/ar/nori_stoneshape.mp3", "dcd3b0fe"],
+["assets/voice/ar/nori_sun.mp3", "f2c174e0"],
+["assets/voice/ar/nori_super.mp3", "b92bdb8d"],
+["assets/voice/ar/nori_tapplant.mp3", "be8a24b7"],
+["assets/voice/ar/nori_tree.mp3", "9b0e595a"],
+["assets/voice/ar/nori_water.mp3", "8ce68905"],
+["assets/voice/ar/nori_without_air.mp3", "6f87c45a"],
+["assets/voice/ar/nori_without_sun.mp3", "f15a3951"],
+["assets/voice/ar/nori_without_water.mp3", "5adfbb97"],
+["assets/voice/ar/w_apple.mp3", "d5e3f06c"],
+["assets/voice/ar/w_bat.mp3", "9ca902ba"],
+["assets/voice/ar/w_bin.mp3", "b08b2c14"],
+["assets/voice/ar/w_bird.mp3", "e38f78cb"],
+["assets/voice/ar/w_butterfly.mp3", "3becb6e4"],
+["assets/voice/ar/w_cat.mp3", "f03d9417"],
+["assets/voice/ar/w_circle.mp3", "767812d6"],
+["assets/voice/ar/w_cow.mp3", "f0661aed"],
+["assets/voice/ar/w_fish.mp3", "0790f1d8"],
+["assets/voice/ar/w_floats.mp3", "a1654b0c"],
+["assets/voice/ar/w_frog.mp3", "ec93bdaa"],
+["assets/voice/ar/w_green.mp3", "df94d2c0"],
+["assets/voice/ar/w_hedgehog.mp3", "da638e35"],
+["assets/voice/ar/w_key.mp3", "b2627eee"],
+["assets/voice/ar/w_monkey.mp3", "039754f3"],
+["assets/voice/ar/w_moon.mp3", "95d6db05"],
+["assets/voice/ar/w_owl.mp3", "3298243d"],
+["assets/voice/ar/w_purple.mp3", "58984b55"],
+["assets/voice/ar/w_rainbow.mp3", "319581e1"],
+["assets/voice/ar/w_red.mp3", "af1e48d9"],
+["assets/voice/ar/w_sheep.mp3", "5eef7c68"],
+["assets/voice/ar/w_sinks.mp3", "1752b6c7"],
+["assets/voice/ar/w_square.mp3", "69d018d0"],
+["assets/voice/ar/w_star.mp3", "595259d3"],
+["assets/voice/ar/w_sun.mp3", "baee4b3e"],
+["assets/voice/ar/w_teddy.mp3", "6090e942"],
+["assets/voice/ar/w_teddy_2.mp3", "fe72570b"],
+["assets/voice/ar/w_triangle.mp3", "b2e67030"],
+["assets/voice/ar/w_whale.mp3", "0dc86e0f"],
+["assets/voice/ar/w_yellow.mp3", "3735ce85"],
+["vendor/phaser.min.js", "73d8b3a7"]
+];
+// @assets-end
+
+const BASE = new URL('./', self.location).href;
+const MEDIA_SET = new Set(ASSETS.map(([p]) => BASE + p));
+const strip = u => u.split('#')[0].split('?')[0];
+
+async function getAsset(cache, [p, h], tries = 3) {
+  const url = BASE + p;
+  const old = await cache.match(url);
+  if (old && old.headers.get('x-h') === h) return;
+  for (let i = 0; i < tries; i++) {
+    try {
+      const r = await fetch(url, { cache: 'reload' });
+      if (!r.ok) throw new Error(r.status);
+      const headers = new Headers(r.headers); headers.set('x-h', h);
+      await cache.put(url, new Response(await r.blob(), { status: 200, headers }));
+      return;
+    } catch (e) { if (i === tries - 1) throw e; await new Promise(res => setTimeout(res, 800 * (i + 1))); }
+  }
+}
+
+async function fillMedia() {
+  const cache = await caches.open(MEDIA);
+  const queue = ASSETS.slice(); let failed = 0;
+  await Promise.all(Array.from({ length: 6 }, async () => {
+    while (queue.length) { const a = queue.shift(); await getAsset(cache, a).catch(() => { failed++; }); }
+  }));
+  if (failed) throw new Error(failed + ' files failed');
+}
+
+self.addEventListener('install', e => {
+  e.waitUntil((async () => {
+    const c = await caches.open(CORE);
+    await c.addAll(CODE.map(u => new Request(u, { cache: 'reload' })));
+    await fillMedia();          // لو النت قطع في النص، اللي اتحفظ بيفضل والمرة الجاية بيكمّل
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil((async () => {
+    for (const k of await caches.keys()) if (k !== CORE && k !== MEDIA) await caches.delete(k);
+    const m = await caches.open(MEDIA);
+    for (const r of await m.keys()) if (!MEDIA_SET.has(strip(r.url))) await m.delete(r);
+    await self.clients.claim();
+  })());
+});
+
+// iPad/iPhone بيطلب الصوت حتة حتة (Range) — لازم نرد 206 من الملف المحفوظ
+async function ranged(req, res) {
+  const m = /bytes=(\d*)-(\d*)/.exec(req.headers.get('range') || '');
+  if (!m) return res;
+  const blob = await res.blob(), size = blob.size;
+  let start = m[1] ? +m[1] : size - +m[2], end = m[1] && m[2] ? +m[2] : size - 1;
+  start = Math.max(0, start); end = Math.min(end, size - 1);
+  if (start > end) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
+  return new Response(blob.slice(start, end + 1), {
+    status: 206,
+    headers: { 'Content-Type': res.headers.get('Content-Type') || 'audio/mpeg', 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': String(end - start + 1), 'Accept-Ranges': 'bytes' },
+  });
+}
+
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
-  // no-cache: يسأل السيرفر كل مرة (304 لو ماتغيّرش) عشان الصور الجديدة توصل على طول
-  const req = e.request.mode === 'navigate' ? fetch(e.request) : fetch(e.request, { cache: 'no-cache' });
-  e.respondWith(req.then(r => { const c = r.clone(); caches.open(VERSION).then(x => x.put(e.request, c)); return r; }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+  const req = e.request;
+  if (req.method !== 'GET' || !req.url.startsWith(BASE)) return;
+  const url = strip(req.url);
+
+  // صور وأصوات وخطوط: من المحفوظ الأول (سريع ومن غير نت)
+  if (MEDIA_SET.has(url)) {
+    e.respondWith((async () => {
+      const cache = await caches.open(MEDIA);
+      let res = await cache.match(url);
+      if (!res) {
+        const net = await fetch(url).catch(() => null);
+        if (!net || !net.ok) return net || Response.error();
+        cache.put(url, net.clone());
+        res = net;
+      }
+      return req.headers.has('range') ? ranged(req, res) : res;
+    })());
+    return;
+  }
+
+  // الكود: النت الأول عشان التحديثات توصل، ولو النت بطيء/مقطوع من المحفوظ
+  e.respondWith((async () => {
+    const cache = await caches.open(CORE);
+    // no-cache: يسأل السيرفر كل مرة (304 لو ماتغيّرش) عشان التحديثات توصل على طول
+    const net = (req.mode === 'navigate' ? fetch(req) : fetch(req, { cache: 'no-cache' })).then(r => { if (r.ok) cache.put(req, r.clone()); return r; });
+    const saved = () => cache.match(req, { ignoreSearch: true }).then(r => r || (req.mode === 'navigate' ? cache.match('index.html') : null));
+    const timeout = new Promise(res => setTimeout(res, 4000));
+    const r = await Promise.race([net.catch(() => null), timeout]);
+    if (r) return r;
+    return (await saved()) || net.catch(() => Response.error());
+  })());
 });
