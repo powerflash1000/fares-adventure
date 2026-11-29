@@ -3,6 +3,8 @@ import { PRIZES } from './sharks.js';
 import { SVGS, W, H } from './art.js';
 import { FONT, Save, Sfx, speak, hush, button, say, celebrate, idle, gradient, back, L, rtl } from './sys.js';
 
+// غيّره لما تبدّل صورة شخصية أو خلفية عشان الأجهزة تجيب الجديدة على طول
+const ASSET_V = 12;
 const CHAR_ART = { fares: ['', 'run', 'jump', 'cheer', 'point'], farid: ['', 'walk', 'cheer'], farha: ['', 'walk', 'cheer'], dad: ['', 'walk'], mom: ['', 'walk'] };
 // صورة خلفية بتغطي الشاشة كلها
 export const cover = (scene, key) => { const im = scene.add.image(W / 2, H / 2, key); im.setScale(Math.max(W / im.width, H / im.height)); return im; };
@@ -18,8 +20,8 @@ export class Boot extends Phaser.Scene {
     this.load.on('progress', p => { bar.clear().fillStyle(0xffffff, 0.25).fillRoundedRect(width / 2 - 250, height / 2 + 10, 500, 24, 12).fillStyle(0xffd43b).fillRoundedRect(width / 2 - 250, height / 2 + 10, 500 * p, 24, 12); });
     for (const [k, svg] of Object.entries(SVGS)) if (!(k in CHAR_ART)) this.load.svg(k, 'data:image/svg+xml;base64,' + btoa(svg.replace(/[^\x00-\x7f]/gu, c => `&#${c.codePointAt(0)};`)));
     // رسومات العيلة الحقيقية (Seedream) — الأوضاع: واقف، بيجري/بيمشي، بينط، بيحتفل، بيشاور
-    for (const [k, poses] of Object.entries(CHAR_ART)) for (const p of poses) this.load.image(p ? `${k}_${p}` : k, `assets/art/chars/${p ? `${k}_${p}` : k}.png`);
-    for (const b of ['alex1', 'alex2', 'qaitbay', 'plant', 'water', 'cave', 'safari', 'space']) this.load.image(`bg_${b}`, `assets/art/bg/${b}.jpg`);
+    for (const [k, poses] of Object.entries(CHAR_ART)) for (const p of poses) this.load.image(p ? `${k}_${p}` : k, `assets/art/chars/${p ? `${k}_${p}` : k}.png?v=${ASSET_V}`);
+    for (const b of ['alex1', 'alex2', 'qaitbay', 'plant', 'water', 'cave', 'safari', 'space']) this.load.image(`bg_${b}`, `assets/art/bg/${b}.jpg?v=${ASSET_V}`);
   }
   async create() {
     try { await document.fonts.load('800 40px Cairo'); await document.fonts.load('700 30px Cairo'); } catch { /* */ }
