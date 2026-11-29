@@ -1,9 +1,9 @@
 // يشتغل من غير نت: أول مرة بيحفظ كود اللعبة + كل الصور والأصوات.
 // غيّر VERSION مع كل تحديث. بعد ما تضيف/تغيّر صورة أو صوت شغّل: python3 tools/precache.py
-const VERSION = 'fares-v14';
+const VERSION = 'fares-v15';
 const CORE = 'fares-core-' + VERSION;   // الكود: كاش جديد مع كل إصدار والقديم بيتمسح
 const MEDIA = 'fares-media';            // الصور والأصوات: بتفضل، وبيتنزّل بس اللي اتغيّر (hash)
-const CODE = ['./', 'index.html', 'manifest.webmanifest', 'js/main.js?v=14', 'js/art.js', 'js/sys.js', 'js/scenes.js', 'js/voice.js', 'js/voice_ar.js', 'js/islands.js', 'js/coloring.js', 'js/sharks.js'];
+const CODE = ['./', 'index.html', 'manifest.webmanifest', 'js/main.js?v=15', 'js/art.js', 'js/sys.js', 'js/scenes.js', 'js/voice.js', 'js/voice_ar.js', 'js/islands.js', 'js/coloring.js', 'js/sharks.js'];
 
 // @assets-start
 const ASSETS = [
