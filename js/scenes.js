@@ -4,8 +4,8 @@ import { SVGS, W, H } from './art.js';
 import { FONT, Save, Sfx, speak, hush, button, say, celebrate, idle, gradient, back, L, rtl } from './sys.js';
 
 // غيّره لما تبدّل صورة شخصية أو خلفية عشان الأجهزة تجيب الجديدة على طول
-const ASSET_V = 12;
-const CHAR_ART = { fares: ['', 'run', 'jump', 'cheer', 'point'], farid: ['', 'walk', 'cheer'], farha: ['', 'walk', 'cheer'], dad: ['', 'walk'], mom: ['', 'walk'] };
+const ASSET_V = 14;
+const CHAR_ART = { fares: ['', 'run', 'run2', 'jump', 'cheer', 'point'], farid: ['', 'walk', 'cheer'], farha: ['', 'walk', 'cheer'], dad: ['', 'walk'], mom: ['', 'walk'] };
 // صورة خلفية بتغطي الشاشة كلها
 export const cover = (scene, key) => { const im = scene.add.image(W / 2, H / 2, key); im.setScale(Math.max(W / im.width, H / im.height)); return im; };
 const FAMILY = { fares: 'فارس', farid: 'فريد', farha: 'فرحة', dad: 'بابي', mom: 'مامي' };
@@ -97,11 +97,14 @@ export class Alex extends Phaser.Scene {
       const v = 0.42 * dt * dir;
       this.fares.x = Phaser.Math.Clamp(this.fares.x + v, 120, W * 3 - 120);
       this.fares.setFlipX(dir < 0);
-      if (this.fares.texture.key !== 'fares_run') { this.fares.setTexture('fares_run'); [this.farha, this.farid, this.dad, this.mom].forEach(s => s.setTexture(`${s.texture.key.split('_')[0]}_walk`)); }
-      this.fares.y = 780 - Math.abs(Math.sin(t / 90)) * 10;
+      if (!this.fares.texture.key.startsWith('fares_run')) [this.farha, this.farid, this.dad, this.mom].forEach(s => s.setTexture(`${s.texture.key.split('_')[0]}_walk`));
+      // جري حقيقي: صورتين للخطوة بالتبادل
+      const step = Math.floor(t / 150) % 2 ? 'fares_run2' : 'fares_run';
+      if (this.fares.texture.key !== step) this.fares.setTexture(step);
+      this.fares.y = 780 - Math.abs(Math.sin(t * Math.PI / 150)) * 12;
       // العيلة بتمشي ورا فارس
       [[this.farha, -110], [this.farid, -210], [this.dad, -360], [this.mom, -480]].forEach(([s, off]) => { s.x += (this.fares.x + off - s.x) * 0.06; s.setFlipX(dir < 0); });
-    } else if (this.fares.texture.key === 'fares_run') {
+    } else if (this.fares.texture.key.startsWith('fares_run')) {
       [this.fares, this.farha, this.farid, this.dad, this.mom].forEach(s => s.setTexture(s.texture.key.split('_')[0]).setFlipX(false));
       this.fares.y = 780;
     }
