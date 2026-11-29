@@ -18,6 +18,13 @@ export const isAr = () => Save.d.lang === 'ar';
 export const L = (ar, en) => (isAr() ? ar : en);
 export const rtl = () => isAr();
 
+// Phaser بيرجّع canvas النص المتمسح للـ pool وهو لسه rtl، فأي نص جديد (زي الإيموجي) ياخده يترسم مزحوق برّه الشاشة.
+// نرجّعه ltr قبل ما يرجع الـ pool.
+{
+  const T = Phaser.GameObjects.Text.prototype, pre = T.preDestroy;
+  T.preDestroy = function () { if (this.canvas) { this.canvas.dir = ''; this.canvas.style.display = ''; if (this.context) this.context.direction = 'inherit'; } return pre.call(this); };
+}
+
 // ===== أصوات بسيطة بالكود (من غير ملفات): نجاح، غلط لطيف، دوس، احتفال =====
 let ac = null;
 const ctx = () => (ac ||= new (window.AudioContext || window.webkitAudioContext)());
