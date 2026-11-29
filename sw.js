@@ -1,9 +1,9 @@
 // يشتغل من غير نت: أول مرة بيحفظ كود اللعبة + كل الصور والأصوات.
 // غيّر VERSION مع كل تحديث. بعد ما تضيف/تغيّر صورة أو صوت شغّل: python3 tools/precache.py
-const VERSION = 'fares-v13';
+const VERSION = 'fares-v14';
 const CORE = 'fares-core-' + VERSION;   // الكود: كاش جديد مع كل إصدار والقديم بيتمسح
 const MEDIA = 'fares-media';            // الصور والأصوات: بتفضل، وبيتنزّل بس اللي اتغيّر (hash)
-const CODE = ['./', 'index.html', 'manifest.webmanifest', 'js/main.js?v=13', 'js/art.js', 'js/sys.js', 'js/scenes.js', 'js/voice.js', 'js/voice_ar.js', 'js/islands.js', 'js/coloring.js', 'js/sharks.js'];
+const CODE = ['./', 'index.html', 'manifest.webmanifest', 'js/main.js?v=14', 'js/art.js', 'js/sys.js', 'js/scenes.js', 'js/voice.js', 'js/voice_ar.js', 'js/islands.js', 'js/coloring.js', 'js/sharks.js'];
 
 // @assets-start
 const ASSETS = [
@@ -19,11 +19,12 @@ const ASSETS = [
 ["assets/art/bg/water.jpg", "cbc52a2e"],
 ["assets/art/chars/dad.png", "b289537f"],
 ["assets/art/chars/dad_walk.png", "2873b147"],
-["assets/art/chars/fares.png", "992babba"],
-["assets/art/chars/fares_cheer.png", "992babba"],
-["assets/art/chars/fares_jump.png", "992babba"],
-["assets/art/chars/fares_point.png", "992babba"],
-["assets/art/chars/fares_run.png", "992babba"],
+["assets/art/chars/fares.png", "6721b1dc"],
+["assets/art/chars/fares_cheer.png", "25697b48"],
+["assets/art/chars/fares_jump.png", "b92fc40f"],
+["assets/art/chars/fares_point.png", "420d87a9"],
+["assets/art/chars/fares_run.png", "aaf9e2f0"],
+["assets/art/chars/fares_run2.png", "be7732b2"],
 ["assets/art/chars/farha.png", "cbd5d438"],
 ["assets/art/chars/farha_cheer.png", "efb4e8c5"],
 ["assets/art/chars/farha_walk.png", "97db47e2"],
